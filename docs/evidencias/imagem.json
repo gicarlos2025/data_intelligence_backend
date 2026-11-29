@@ -1,0 +1,10 @@
+{
+  "uid": 10001,
+  "openapiAvailable": true,
+  "records": {
+    "regular": 3,
+    "displaced": 4,
+    "regional": 3
+  },
+  "imageId": "sha256:0e18612921aa184e0b625cd6b270749feb6a4e654581f0ae5ecaaf154a1c6a4a"
+}

@@ -1,0 +1,132 @@
+name: data-intelligence-foundation
+
+x-backend: &backend
+  image: data-intelligence-backend:0.1.0-local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  init: true
+  networks: [private]
+  security_opt: [no-new-privileges:true]
+  logging: &logs
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: "2"
+
+services:
+  postgres:
+    image: postgres:17.10-bookworm@sha256:9b18b78397054fce88a9552e9d5a3ad5bb7fd258c5b3cc1c5028e46373d6ea8f
+    environment:
+      POSTGRES_DB: ${DI_DB_NAME:-data_intelligence}
+      POSTGRES_USER: di_migrator
+      POSTGRES_PASSWORD: ${DI_DB_MIGRATOR_PASSWORD:-di_migrator_local_only}
+      DI_DB_API_PASSWORD: ${DI_DB_API_PASSWORD:-di_api_local_only}
+      DI_DB_WORKER_PASSWORD: ${DI_DB_WORKER_PASSWORD:-di_worker_local_only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    networks: [private]
+    restart: unless-stopped
+    logging: *logs
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U di_migrator -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4.9-bookworm@sha256:a8f08480e1f88f2647fed492d1178c06abb0d0c1fbf02c682a61e2f483fb3954
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    networks: [private]
+    restart: unless-stopped
+    logging: *logs
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://di_migrator:${DI_DB_MIGRATOR_PASSWORD:-di_migrator_local_only}@postgres:5432/${DI_DB_NAME:-data_intelligence}
+      APP_ENV: ${APP_ENV:-development}
+    command: ["sh", "-c", "alembic upgrade head && python -m app.modules.auth.seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://di_api:${DI_DB_API_PASSWORD:-di_api_local_only}@postgres:5432/${DI_DB_NAME:-data_intelligence}
+      REDIS_URL: redis://redis:6379/0
+      APP_ENV: ${APP_ENV:-development}
+      DEV_SESSION_SECRET: ${DEV_SESSION_SECRET:-}
+      DEV_SESSION_SECONDS: ${DEV_SESSION_SECONDS:-3600}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-[]}
+    volumes:
+      - development-storage:/srv/.dev-storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--hostname=worker@%h"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://di_worker:${DI_DB_WORKER_PASSWORD:-di_worker_local_only}@postgres:5432/${DI_DB_NAME:-data_intelligence}
+      REDIS_URL: redis://redis:6379/0
+      APP_ENV: ${APP_ENV:-development}
+      OTEL_CONSOLE_METRICS: ${OTEL_CONSOLE_METRICS:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping --destination worker@$$HOSTNAME --timeout=3"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
+
+  caddy:
+    image: caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
+    ports:
+      - "127.0.0.1:${DI_HTTP_PORT:-8186}:8080"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [edge, private]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+networks:
+  edge:
+  private:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  development-storage:

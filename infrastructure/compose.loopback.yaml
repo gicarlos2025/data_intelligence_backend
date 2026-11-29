@@ -1,0 +1,7 @@
+services:
+  postgres:
+    networks: [private, edge]
+    ports: ["127.0.0.1:55486:5432"]
+  redis:
+    networks: [private, edge]
+    ports: ["127.0.0.1:56386:6379"]

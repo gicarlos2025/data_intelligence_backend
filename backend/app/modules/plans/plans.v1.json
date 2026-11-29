@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "plans": [
+    {"id":"basic","name":"Básico","available":true,"analyses":5,"cycle":"week","maxBytes":2000000,"retentionDays":0,"pricing":"free","additionalCredits":false,"commercialRulesPending":["weekly_reset_and_wait","technical_retention"]},
+    {"id":"plus","name":"Plus","available":false,"analyses":40,"cycle":"month","maxBytes":10000000,"retentionDays":30,"pricing":"pending","additionalCredits":true,"commercialRulesPending":["monthly_price","credit_price_and_validity"]}
+  ]
+}

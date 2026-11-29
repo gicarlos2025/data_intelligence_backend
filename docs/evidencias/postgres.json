@@ -1,0 +1,1 @@
+{"version" : "17.10 (Debian 17.10-1.pgdg12+1)", "migration" : "0002_analysis_jobs", "syntheticTenants" : 2, "roles" : [{"role" : "di_api", "superuser" : false, "bypassRls" : false}, {"role" : "di_worker", "superuser" : false, "bypassRls" : false}], "tablesWithForcedRls" : ["analysis_jobs", "external_identities", "tenant_memberships", "tenants", "users", "workspaces"]}

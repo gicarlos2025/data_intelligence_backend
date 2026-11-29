@@ -1,0 +1,224 @@
+[
+  {
+    "fixture": "regular",
+    "execution": {
+      "id": "6be0af3a-921f-42ff-a10e-e937f291dd29",
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "fixtureKey": "regular",
+      "status": "completed",
+      "createdAt": "2026-11-29T19:31:50.667777Z",
+      "startedAt": "2026-11-29T19:31:50.688615Z",
+      "finishedAt": "2026-11-29T19:31:50.702066Z",
+      "durationMs": 7,
+      "resultId": "6be0af3a-921f-42ff-a10e-e937f291dd29",
+      "cancelAllowed": false,
+      "errorCode": null
+    },
+    "result": {
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "schemaVersion": "1.0.0",
+      "synthetic": true,
+      "fileName": "estoque_regular.xlsx",
+      "sourceSha256": "a4a5d9848935a28a5c90feae569bd3e303a57173106dd177f7050a1796df28d6",
+      "sheet": "Inventário",
+      "encoding": null,
+      "delimiter": null,
+      "decimalSeparator": ".",
+      "headerRow": 1,
+      "lastDataRow": 4,
+      "records": 3,
+      "columnCount": 4,
+      "emptyCells": 1,
+      "columns": [
+        {
+          "index": 1,
+          "name": "Código",
+          "type": "text",
+          "empty": 0,
+          "statistics": null
+        },
+        {
+          "index": 2,
+          "name": "Quantidade",
+          "type": "integer",
+          "empty": 1,
+          "statistics": {
+            "minimum": "10",
+            "maximum": "30",
+            "mean": "20"
+          }
+        },
+        {
+          "index": 3,
+          "name": "Ativo",
+          "type": "boolean",
+          "empty": 0,
+          "statistics": null
+        },
+        {
+          "index": 4,
+          "name": "Data",
+          "type": "date",
+          "empty": 0,
+          "statistics": null
+        }
+      ],
+      "limitations": [
+        "Reconhece a primeira região compatível na aba selecionada.",
+        "A detecção examina até 20 linhas iniciais e encerra a região na primeira linha vazia.",
+        "A leitura aplica a configuração explícita de cada amostra; datas textuais usam ISO.",
+        "As médias decimais usam até 28 dígitos de precisão."
+      ]
+    }
+  },
+  {
+    "fixture": "displaced",
+    "execution": {
+      "id": "9bc21865-f446-4925-8d2c-dcf8064944ba",
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "fixtureKey": "displaced",
+      "status": "completed",
+      "createdAt": "2026-11-29T19:31:50.877225Z",
+      "startedAt": "2026-11-29T19:31:50.893205Z",
+      "finishedAt": "2026-11-29T19:31:50.902556Z",
+      "durationMs": 4,
+      "resultId": "9bc21865-f446-4925-8d2c-dcf8064944ba",
+      "cancelAllowed": false,
+      "errorCode": null
+    },
+    "result": {
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "schemaVersion": "1.0.0",
+      "synthetic": true,
+      "fileName": "protocolos_deslocado.xlsx",
+      "sourceSha256": "5726073c657b8f3bb701e9e85c182f7ad0a4cf61d48a8a9ad6df42f22ebe78a7",
+      "sheet": "Serviços",
+      "encoding": null,
+      "delimiter": null,
+      "decimalSeparator": ".",
+      "headerRow": 4,
+      "lastDataRow": 8,
+      "records": 4,
+      "columnCount": 4,
+      "emptyCells": 3,
+      "columns": [
+        {
+          "index": 1,
+          "name": "Protocolo",
+          "type": "text",
+          "empty": 0,
+          "statistics": null
+        },
+        {
+          "index": 2,
+          "name": "Departamento",
+          "type": "text",
+          "empty": 1,
+          "statistics": null
+        },
+        {
+          "index": 3,
+          "name": "Horas",
+          "type": "decimal",
+          "empty": 1,
+          "statistics": {
+            "minimum": "1",
+            "maximum": "6.5",
+            "mean": "3.333333333333333333333333333"
+          }
+        },
+        {
+          "index": 4,
+          "name": "Entrega",
+          "type": "date",
+          "empty": 1,
+          "statistics": null
+        }
+      ],
+      "limitations": [
+        "Reconhece a primeira região compatível na aba selecionada.",
+        "A detecção examina até 20 linhas iniciais e encerra a região na primeira linha vazia.",
+        "A leitura aplica a configuração explícita de cada amostra; datas textuais usam ISO.",
+        "As médias decimais usam até 28 dígitos de precisão."
+      ]
+    }
+  },
+  {
+    "fixture": "regional",
+    "execution": {
+      "id": "1089c3ee-161e-448d-a2f0-7168685d9a29",
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "fixtureKey": "regional",
+      "status": "completed",
+      "createdAt": "2026-11-29T19:31:51.085313Z",
+      "startedAt": "2026-11-29T19:31:51.103062Z",
+      "finishedAt": "2026-11-29T19:31:51.109786Z",
+      "durationMs": 1,
+      "resultId": "1089c3ee-161e-448d-a2f0-7168685d9a29",
+      "cancelAllowed": false,
+      "errorCode": null
+    },
+    "result": {
+      "procedureId": "structural-profile",
+      "procedureVersion": "1.0.0",
+      "schemaVersion": "1.0.0",
+      "synthetic": true,
+      "fileName": "financeiro_regional.csv",
+      "sourceSha256": "410bd71054c0bfca84e81935c08082afccb6e0d49063c019c9a17113ba17e568",
+      "sheet": "Arquivo delimitado",
+      "encoding": "cp1252",
+      "delimiter": ";",
+      "decimalSeparator": ",",
+      "headerRow": 1,
+      "lastDataRow": 4,
+      "records": 3,
+      "columnCount": 4,
+      "emptyCells": 2,
+      "columns": [
+        {
+          "index": 1,
+          "name": "Referência",
+          "type": "text",
+          "empty": 0,
+          "statistics": null
+        },
+        {
+          "index": 2,
+          "name": "Valor",
+          "type": "decimal",
+          "empty": 1,
+          "statistics": {
+            "minimum": "-34.50",
+            "maximum": "1234.50",
+            "mean": "600.00"
+          }
+        },
+        {
+          "index": 3,
+          "name": "Data",
+          "type": "date",
+          "empty": 0,
+          "statistics": null
+        },
+        {
+          "index": 4,
+          "name": "Descrição",
+          "type": "text",
+          "empty": 1,
+          "statistics": null
+        }
+      ],
+      "limitations": [
+        "Reconhece a primeira região compatível na aba selecionada.",
+        "A detecção examina até 20 linhas iniciais e encerra a região na primeira linha vazia.",
+        "A leitura aplica a configuração explícita de cada amostra; datas textuais usam ISO.",
+        "As médias decimais usam até 28 dígitos de precisão."
+      ]
+    }
+  }
+]

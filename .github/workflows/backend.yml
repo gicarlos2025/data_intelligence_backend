@@ -1,0 +1,40 @@
+name: Backend
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.9"
+      - name: Dependências e qualidade
+        working-directory: backend
+        run: |
+          uv sync --locked
+          uv run --locked ruff check app tests migrations ../scripts
+          uv run --locked ruff format --check app tests migrations ../scripts
+          uv run --locked mypy
+          uv run --locked pytest -m "not integration"
+      - name: PostgreSQL, Redis, Celery e API
+        run: |
+          docker compose build api
+          docker compose up --no-build -d --wait
+      - name: Testes de integração
+        working-directory: backend
+        env:
+          DI_INTEGRATION: "1"
+        run: uv run --locked pytest -m integration
+      - name: Diagnóstico
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Encerrar ambiente descartável de CI
+        if: always()
+        run: docker compose down
