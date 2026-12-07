@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase 04 · Reconhecimento estrutural
+
+- A consulta de estrutura reconhece abas, regiões tabulares, cabeçalhos candidatos e colunas de arquivos enviados, com coordenadas e prévia limitada.
+- CSV, TSV e TXT informam codificação e delimitador. XLSX informa a visibilidade das abas.
+- A migração `0006_upload_structure` habilita leitura sob o RLS do upload. A consulta calcula a estrutura sob demanda e não reserva franquia.
+
+## Fase 03 · Ingestão segura
+
+- `POST /api/v1/uploads` recebe lotes XLSX, CSV, TSV e TXT delimitado com o limite total do plano e chave de idempotência por sessão.
+- O backend valida texto e estrutura XLSX, limita a leitura do multipart e rejeita planilhas com fórmulas, conteúdo ativo ou expansão excessiva.
+- A migração `0005_uploads` grava arquivos e metadados em uma transação sob RLS. A API permite consultar metadados e excluir o lote na sessão de origem.
+
 ## Fase 02 · Planos e franquias
 
 - Franquia por tenant em janela móvel (7 dias no Básico, 30 no Plus), aplicada em `POST /analyses`. Esgotada, a API responde `429 QUOTA_EXCEEDED` com `details.nextRelease`.

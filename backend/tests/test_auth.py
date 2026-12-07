@@ -126,7 +126,9 @@ def test_token_signature_and_algorithm_are_enforced(provider: SimulatedOidcProvi
 @pytest.mark.anyio
 async def test_login_provisions_account_idempotently(client: httpx.AsyncClient) -> None:
     first = await login(client, "user-one")
-    assert first.status_code == 303 and first.headers["location"].endswith("/")
+    assert first.status_code == 303 and first.headers["location"].endswith(
+        "/entrar?status=concluido"
+    )
     cookies = first.headers.get_list("set-cookie")
     session_cookie = next(c for c in cookies if c.startswith("di_session="))
     assert "HttpOnly" in session_cookie and "SameSite=strict" in session_cookie

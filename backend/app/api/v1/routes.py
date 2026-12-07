@@ -226,11 +226,11 @@ def google_callback(
         session, _ = finish_login(provider, code, state, state_cookie)
     except AppError as error:
         failure = RedirectResponse(
-            f"{frontend}/login?error={error.code}", status.HTTP_303_SEE_OTHER
+            f"{frontend}/entrar?status=recusado&error={error.code}", status.HTTP_303_SEE_OTHER
         )
         failure.delete_cookie(OAUTH_COOKIE, path="/api/v1/auth")
         return failure
-    redirect = RedirectResponse(f"{frontend}/", status.HTTP_303_SEE_OTHER)
+    redirect = RedirectResponse(f"{frontend}/entrar?status=concluido", status.HTTP_303_SEE_OTHER)
     set_session_cookies(redirect, session)
     redirect.delete_cookie(OAUTH_COOKIE, path="/api/v1/auth")
     return redirect

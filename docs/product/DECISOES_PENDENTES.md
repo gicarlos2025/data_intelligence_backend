@@ -9,7 +9,7 @@ O `AGENTS.md` pede registrar as decisões pendentes antes de ligá-las à execu�
 | `quota_failed_runs` | Cobrança de execuções que falham | Falha do sistema e cancelamento em fila **devolvem** a unidade. Só `completed` consome | Cobrar toda execução iniciada |
 | `technical_retention` | Retenção técnica do Básico | Não aplicada. Pertence à Fase 16 | — |
 | `monthly_price`, `credit_price_and_validity` | Preço do Plus, preço e validade de créditos | Não aplicadas. Checkout permanece desabilitado | — |
-| `max_bytes_scope` | O limite de 2.000.000 bytes é por arquivo ou por análise | Publicado como "total por análise", conforme o MVP. Será aplicado na ingestão (Fase 03) | Limite por arquivo |
+| `max_bytes_scope` | O limite de 2.000.000 bytes é por arquivo ou por análise | Publicado como "total por análise", conforme o MVP. Na ingestão (Fase 03), o limite se aplica à soma dos arquivos do lote. | Limite por arquivo |
 
 ## Efeito para quem usa
 

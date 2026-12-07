@@ -27,4 +27,21 @@
 
 Pendências: renovação deslizante da sessão, revogação em massa por usuário, política de retenção da auditoria e limitação de taxa nos endpoints de login.
 
-A identidade simulada representa um usuário que escolhe uma conta de teste na máquina local. A revogação por requisição, autenticação Google, LGPD operacional, limpeza programada e isolamento para ingestão de dados de cliente pertencem a fases posteriores. Aplique o ambiente somente a dados sintéticos.
+A identidade simulada representa um usuário que escolhe uma conta de teste na máquina local. Use dados sintéticos no ambiente de desenvolvimento.
+
+## Controles adicionais da Fase 03
+
+| Fronteira | Controle |
+| --- | --- |
+| Corpo HTTP | Autenticação e CSRF antes do multipart. Limite de leitura pelo tamanho do plano mais 64 KiB para o envelope e até 16 arquivos por lote. Upload incompleto é descartado. |
+| Arquivos XLSX | Limites de 512 entradas e 32 MiB descompactados. Rejeição de entradas inválidas, fórmulas, macros, objetos incorporados, relacionamentos externos e DTD. A validação lê o conteúdo sem extrair arquivos ou calcular fórmulas. |
+| Persistência | Conteúdo e metadados são gravados em uma transação. RLS limita o lote à empresa, ao usuário e à sessão. A role da API só consulta metadados. |
+| Exposição | Nenhuma rota serve o conteúdo bruto. Nomes e conteúdo ficam fora das mensagens de erro e da telemetria. |
+
+A expiração da sessão bloqueia o acesso ao lote pela API. A exclusão explícita é imediata. A política de retenção física e a limpeza automática de lotes abandonados seguem na Fase 16.
+
+## Controles adicionais da Fase 04
+
+- A API lê o conteúdo somente dentro do escopo RLS da empresa, do usuário e da sessão de origem. A consulta confere os IDs do lote e do arquivo na mesma operação.
+- O reconhecimento lê XLSX em modo somente leitura, com vínculos externos desativados, e rejeita fórmulas. A leitura e a resposta são limitadas por número de abas, linhas, colunas, regiões e tamanho da prévia. A API publica a estrutura e a prévia em JSON após autenticação, com cache HTTP desativado.
+- A leitura inválida retorna uma mensagem genérica. Conteúdo, nomes de arquivos e valores de células ficam fora da telemetria.

@@ -17,3 +17,7 @@ Fases posteriores adicionaram `tenant_plans`, `auth_sessions`, `audit_events` e 
 `analysis_jobs` armazena versão do procedimento, amostra, estado, instantes, duração, código de erro e resultado JSONB. A restrição de estado exige resultado para sucesso e horário de término em estados terminais.
 
 O seed de desenvolvimento instala uma conta, vínculo e workspace em cada uma das empresas A e B. Em cada transação, `SET LOCAL` equivalente por `set_config` delimita tenant, usuário e sessão. As políticas liberam somente o contexto apropriado à role. O catálogo de papéis é global e somente leitura para a API.
+
+A migração `0005_uploads` cria `upload_batches` e `upload_files`. Os lotes têm chave de idempotência única por empresa, usuário e sessão. Cada arquivo é persistido na ordem do lote com nome, formato, SHA-256 e conteúdo em `bytea`. As duas tabelas usam RLS e a exclusão do lote remove os arquivos em cascata. Guardar os lotes limitados pelo plano em PostgreSQL permite gravar ou remover conteúdo e metadados em uma transação.
+
+A migração `0006_upload_structure` concede à role operacional leitura do conteúdo sob o mesmo RLS. O reconhecimento usa o arquivo imutável do lote e calcula a prévia sob demanda. A resposta estrutural não é uma segunda cópia persistida.

@@ -12,12 +12,13 @@ def run_demo(base_url: str) -> list[dict[str, object]]:
     with httpx.Client(base_url=base_url, timeout=5) as client:
         client.get("/health/ready").raise_for_status()
         client.post("/api/v1/dev/session", json={"profile": "empresa-a"}).raise_for_status()
+        csrf = client.cookies["di_csrf"]
         evidence: list[dict[str, object]] = []
         for key in ("regular", "displaced", "regional"):
             created = client.post(
                 "/api/v1/analyses",
                 json={"procedureId": "structural-profile", "fixtureKey": key},
-                headers={"Idempotency-Key": str(uuid4())},
+                headers={"Idempotency-Key": str(uuid4()), "X-CSRF-Token": csrf},
             ).raise_for_status()
             job_id = created.json()["id"]
             url = f"/api/v1/analyses/{job_id}"

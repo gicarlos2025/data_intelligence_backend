@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 
 from app.api.health import router as health_router
 from app.api.v1.routes import router as v1_router
+from app.api.v1.uploads import router as uploads_router
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.core.logging import configure_logging, event
@@ -37,7 +38,7 @@ if settings.allowed_origins:
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token"],
     )
 
@@ -107,3 +108,4 @@ async def on_validation_error(request: Request, exc: RequestValidationError) -> 
 
 app.include_router(health_router)
 app.include_router(v1_router)
+app.include_router(uploads_router)

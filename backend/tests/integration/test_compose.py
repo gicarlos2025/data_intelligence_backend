@@ -33,7 +33,7 @@ def submit(client: httpx.Client, fixture: str, key: str) -> httpx.Response:
     return client.post(
         "/api/v1/analyses",
         json={"procedureId": "structural-profile", "fixtureKey": fixture},
-        headers={"Idempotency-Key": key},
+        headers={"Idempotency-Key": key, "X-CSRF-Token": client.cookies["di_csrf"]},
     )
 
 
@@ -55,6 +55,35 @@ def test_health_and_openapi_through_caddy() -> None:
         assert response.status_code == 200
         assert response.json() == {"status": "ok", "checks": {"postgres": "up", "redis": "up"}}
         assert client.get("/openapi.json").status_code == 200
+
+
+def test_multipart_upload_and_removal_through_caddy() -> None:
+    with httpx.Client(base_url=BASE) as client:
+        authenticate(client, "empresa-b")
+        quota_before = client.get("/api/v1/usage").raise_for_status().json()
+        headers = {"X-CSRF-Token": client.cookies["di_csrf"], "Idempotency-Key": str(uuid4())}
+        path = ROOT / "fixtures" / "synthetic_datasets" / "estoque_regular.xlsx"
+        content = path.read_bytes()
+        uploaded = client.post(
+            "/api/v1/uploads", headers=headers, files={"files": (path.name, content)}
+        )
+        assert uploaded.status_code == 201, uploaded.text
+        location = uploaded.headers["Location"]
+        view = client.get(location).json()
+        assert view == uploaded.json()
+        assert view["totalBytes"] == len(content)
+        assert view["files"][0]["format"] == "xlsx"
+        structure_path = f"{location}/files/{view['files'][0]['id']}/structure"
+        recognized = client.get(structure_path)
+        assert recognized.status_code == 200, recognized.text
+        (sheet,) = recognized.json()["sheets"]
+        assert sheet["name"] == "Inventário"
+        assert [region["address"] for region in sheet["regions"]] == ["A1:D4"]
+        assert sheet["regions"][0]["headerRow"] == 1
+        assert client.get("/api/v1/usage").raise_for_status().json() == quota_before
+        assert client.delete(location, headers=headers).status_code == 204
+        assert client.get(location).status_code == 404
+        assert client.get(structure_path).status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -91,8 +120,15 @@ def test_other_tenant_and_new_session_get_no_job_or_result() -> None:
         url = f"/api/v1/analyses/{job_id}"
         assert second.get(url).status_code == 404
         assert second.get(url + "/results").status_code == 404
-        assert second.post(url + "/cancel").status_code == 404
-        assert first.post("/api/v1/auth/logout").json() == {"ok": True}
+        assert (
+            second.post(
+                url + "/cancel", headers={"X-CSRF-Token": second.cookies["di_csrf"]}
+            ).status_code
+            == 404
+        )
+        assert first.post(
+            "/api/v1/auth/logout", headers={"X-CSRF-Token": first.cookies["di_csrf"]}
+        ).json() == {"ok": True}
         assert first.get(url).status_code == 401
         authenticate(first, "empresa-a")
         assert first.get(url).status_code == 404

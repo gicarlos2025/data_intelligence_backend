@@ -105,7 +105,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping --destination worker@$$HOSTNAME --timeout=3"]
       interval: 10s
-      timeout: 6s
+      timeout: 15s
       retries: 10
 
   caddy:
