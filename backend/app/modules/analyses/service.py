@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.analytics.fixtures import FIXTURES
@@ -13,6 +13,7 @@ from app.core.database import tenant_session
 from app.core.errors import AppError
 from app.core.logging import event
 from app.modules.analyses.model import AnalysisJob
+from app.modules.quota.service import reserve
 from app.workers.celery_app import TASK_NAME, celery_app
 
 
@@ -22,20 +23,10 @@ def submit(scope: TenantScope, procedure: str, fixture: str, key: str) -> UUID:
     if fixture not in FIXTURES:
         raise AppError(422, "FIXTURE_NOT_FOUND", "Amostra sintética desconhecida.")
     with tenant_session(scope.tenant_id, scope.user_id, scope.session_id) as session:
+        # A franquia só é reservada para solicitações novas: repetir a chave não consome outra.
         session.execute(
-            insert(AnalysisJob)
-            .values(
-                id=uuid4(),
-                tenant_id=scope.tenant_id,
-                created_by=scope.user_id,
-                workspace_id=scope.workspace_id,
-                session_id=scope.session_id,
-                idempotency_key=key,
-                procedure_id=procedure,
-                procedure_version=PROCEDURE_VERSION,
-                fixture_key=fixture,
-            )
-            .on_conflict_do_nothing(constraint="uq_analysis_idempotency")
+            text("SELECT pg_advisory_xact_lock(hashtextextended(CAST(:k AS text), 0))"),
+            {"k": f"{scope.tenant_id}:{scope.user_id}:{scope.session_id}:{key}"},
         )
         job = session.scalars(
             select(AnalysisJob).where(
@@ -44,7 +35,24 @@ def submit(scope: TenantScope, procedure: str, fixture: str, key: str) -> UUID:
                 AnalysisJob.session_id == scope.session_id,
                 AnalysisJob.idempotency_key == key,
             )
-        ).one()
+        ).one_or_none()
+        if job is None:
+            job_id = uuid4()
+            session.execute(
+                insert(AnalysisJob).values(
+                    id=job_id,
+                    tenant_id=scope.tenant_id,
+                    created_by=scope.user_id,
+                    workspace_id=scope.workspace_id,
+                    session_id=scope.session_id,
+                    idempotency_key=key,
+                    procedure_id=procedure,
+                    procedure_version=PROCEDURE_VERSION,
+                    fixture_key=fixture,
+                )
+            )
+            reserve(session, scope, job_id)
+            job = session.scalars(select(AnalysisJob).where(AnalysisJob.id == job_id)).one()
         if (job.procedure_id, job.fixture_key) != (procedure, fixture):
             raise AppError(409, "IDEMPOTENCY_CONFLICT", "A chave identifica outra solicitação.")
     if job.status == "queued":

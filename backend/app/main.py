@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title="Data Intelligence SaaS",
-    summary="Fundação da API REST e procedimento sintético da Fase 0.",
+    summary="Fundação da API REST, identidade (Fase 01) e procedimento sintético.",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -38,7 +38,7 @@ if settings.allowed_origins:
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Idempotency-Key"],
+        allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token"],
     )
 
 

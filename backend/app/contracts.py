@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from pydantic import JsonValue
@@ -164,8 +164,9 @@ class PaymentProvider(Protocol):
 
 
 class QuotaService(Protocol):
-    def reserve(self, scope: TenantScope, idempotency_key: str) -> UUID: ...
-    def complete(self, scope: TenantScope, reservation_id: UUID, succeeded: bool) -> None: ...
+    """A reserva ocorre na transação do job. Conclusão, falha e cancelamento atualizam o estado."""
+
+    def reserve(self, session: Any, scope: TenantScope, job_id: UUID) -> None: ...
 
 
 class RetentionService(Protocol):

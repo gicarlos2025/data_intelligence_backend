@@ -2,24 +2,36 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, Response, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.analytics.fixtures import FIXTURES
 from app.analytics.structural_profile import PROCEDURE_ID, PROCEDURE_VERSION, ProfileResult
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorResponse
+from app.integrations.oidc import OidcProvider
 from app.modules.analyses.model import AnalysisJob
 from app.modules.analyses.service import cancel_queued, get_job, submit
 from app.modules.auth.service import (
     COOKIE_NAME,
+    CSRF_COOKIE,
+    OAUTH_COOKIE,
+    OAUTH_STATE_SECONDS,
     CurrentScope,
     DemoSubject,
+    NewSession,
+    OptionalSession,
     Principal,
+    begin_login,
+    finish_login,
+    get_oidc_provider,
     principal,
+    revoke,
     start_session,
 )
 from app.modules.plans.registry import Plan, get_plans
+from app.modules.quota.service import Usage, usage
 
 router = APIRouter(
     prefix="/api/v1",
@@ -40,8 +52,8 @@ JobStatus = Literal["queued", "processing", "completed", "failed", "cancelled"]
 class ServiceStatus(BaseModel):
     service: Literal["data-intelligence"] = "data-intelligence"
     version: str = "0.1.0"
-    phase: Literal[0] = 0
-    environment: Literal["development", "test"]
+    phase: Literal[1] = 1
+    environment: Literal["development", "test", "production"]
     planConfigVersion: str
 
 
@@ -129,31 +141,121 @@ def plans() -> list[Plan]:
     return get_plans().plans
 
 
-@router.post("/dev/session", tags=["Identidade simulada"])
-def demo_session(payload: DemoSessionRequest, response: Response) -> Principal:
-    token, profile = start_session(payload.profile)
-    settings = get_settings()
+def set_session_cookies(response: Response, session: NewSession) -> None:
+    secure = get_settings().cookie_secure
     response.set_cookie(
         COOKIE_NAME,
-        token,
-        max_age=settings.dev_session_seconds,
+        session.token,
+        max_age=session.max_age,
         httponly=True,
-        secure=settings.cookie_secure,
+        secure=secure,
         samesite="strict",
     )
+    # Legível pelo SPA, que o devolve no cabeçalho X-CSRF-Token (double submit).
+    response.set_cookie(
+        CSRF_COOKIE,
+        session.csrf,
+        max_age=session.max_age,
+        httponly=False,
+        secure=secure,
+        samesite="strict",
+    )
+
+
+def clear_session_cookies(response: Response) -> None:
+    secure = get_settings().cookie_secure
+    response.delete_cookie(COOKIE_NAME, httponly=True, secure=secure, samesite="strict")
+    response.delete_cookie(CSRF_COOKIE, secure=secure, samesite="strict")
+
+
+class AuthUrl(BaseModel):
+    url: str
+
+
+@router.get("/usage", tags=["Planos"])
+def current_usage(scope: CurrentScope) -> Usage:
+    return usage(scope)
+
+
+class Subscription(BaseModel):
+    plan: Literal["basic", "plus"]
+    retentionDays: int
+    checkoutAvailable: Literal[False] = False
+    creditsAvailable: Literal[False] = False
+    cancellationAvailable: Literal[False] = False
+    credits: int | None = None
+
+
+@router.get("/subscriptions/current", tags=["Planos"])
+def current_subscription(scope: CurrentScope) -> Subscription:
+    plan = next(item for item in get_plans().plans if item.id == principal(scope).plan)
+    return Subscription(plan=plan.id, retentionDays=plan.retentionDays)
+
+
+@router.post("/auth/google", tags=["Identidade"])
+def google_login(
+    response: Response, provider: Annotated[OidcProvider, Depends(get_oidc_provider)]
+) -> AuthUrl:
+    url, state_cookie = begin_login(provider)
+    response.set_cookie(
+        OAUTH_COOKIE,
+        state_cookie,
+        max_age=OAUTH_STATE_SECONDS,
+        httponly=True,
+        secure=get_settings().cookie_secure,
+        samesite="lax",
+        path="/api/v1/auth",
+    )
+    return AuthUrl(url=url)
+
+
+@router.get(
+    "/auth/callback",
+    tags=["Identidade"],
+    response_class=RedirectResponse,
+    status_code=status.HTTP_303_SEE_OTHER,
+)
+def google_callback(
+    code: str,
+    state: str,
+    provider: Annotated[OidcProvider, Depends(get_oidc_provider)],
+    state_cookie: Annotated[str | None, Cookie(alias=OAUTH_COOKIE)] = None,
+) -> RedirectResponse:
+    frontend = get_settings().frontend_url.rstrip("/")
+    try:
+        session, _ = finish_login(provider, code, state, state_cookie)
+    except AppError as error:
+        failure = RedirectResponse(
+            f"{frontend}/login?error={error.code}", status.HTTP_303_SEE_OTHER
+        )
+        failure.delete_cookie(OAUTH_COOKIE, path="/api/v1/auth")
+        return failure
+    redirect = RedirectResponse(f"{frontend}/", status.HTTP_303_SEE_OTHER)
+    set_session_cookies(redirect, session)
+    redirect.delete_cookie(OAUTH_COOKIE, path="/api/v1/auth")
+    return redirect
+
+
+@router.post("/dev/session", tags=["Identidade simulada"])
+def demo_session(payload: DemoSessionRequest, response: Response) -> Principal:
+    if get_settings().app_env == "production":
+        raise AppError(404, "NOT_FOUND", "Recurso indisponível.")
+    session, profile = start_session(payload.profile)
+    set_session_cookies(response, session)
     return profile
 
 
-@router.get("/me", tags=["Identidade simulada"])
+@router.get("/me", tags=["Identidade"])
+@router.get("/auth/session", tags=["Identidade"])
 def me(scope: CurrentScope) -> Principal:
     return principal(scope)
 
 
-@router.post("/auth/logout", tags=["Identidade simulada"])
-def logout(response: Response) -> LogoutResponse:
-    response.delete_cookie(
-        COOKIE_NAME, httponly=True, secure=get_settings().cookie_secure, samesite="strict"
-    )
+@router.post("/auth/logout", tags=["Identidade"])
+def logout(response: Response, current: OptionalSession) -> LogoutResponse:
+    token, scope = current
+    revoke(token, scope)
+    clear_session_cookies(response)
     return LogoutResponse()
 
 

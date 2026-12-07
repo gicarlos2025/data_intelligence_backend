@@ -31,6 +31,7 @@ def main() -> None:
                 "INSERT INTO workspaces (id, tenant_id, name) VALUES (:workspace_id, :tenant_id, :name)",
                 "INSERT INTO tenant_memberships (tenant_id, user_id, role_id)"
                 " VALUES (:tenant_id, :user_id, :role_id)",
+                "INSERT INTO tenant_plans (tenant_id) VALUES (:tenant_id)",
                 "INSERT INTO external_identities (id, user_id, issuer, subject)"
                 " VALUES (:identity_id, :user_id, :issuer, :subject)",
             )

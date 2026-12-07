@@ -7,11 +7,13 @@ dependencies = [
   "alembic>=1.16,<2",
   "celery[redis]>=5.5,<6",
   "fastapi>=0.115,<1",
+  "httpx>=0.28,<1",
   "itsdangerous>=2.2,<3",
   "openpyxl>=3.1.5,<4",
   "opentelemetry-sdk>=1.32,<2",
   "pandas>=2.3,<3",
   "psycopg[binary]>=3.2,<4",
+  "pyjwt[crypto]>=2.10,<3",
   "pydantic-settings>=2.9,<3",
   "sqlalchemy>=2.0.40,<2.1",
   "uvicorn>=0.34,<1",
@@ -20,7 +22,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "httpx>=0.28,<1",
   "mypy>=1.15,<2",
   "pandas-stubs>=2.3,<3",
   "pytest>=8.3,<10",

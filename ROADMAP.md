@@ -3,8 +3,8 @@
 | Fase | Escopo | Estado |
 | --- | --- | --- |
 | 00 | Fundação técnica | Implementada e validada em execução híbrida. Validação do Compose integral pendente neste ambiente. |
-| 01 | Identidade e segurança | Aguardando aprovação |
-| 02 | Planos e franquias | Planejada |
+| 01 | Identidade e segurança | Implementada e validada com provedor OIDC simulado e PostgreSQL real. Validação com Google real pendente de credenciais autorizadas. |
+| 02 | Planos e franquias | Implementada e validada com PostgreSQL real, com regras comerciais provisórias. Aguarda decisão do fundador sobre [as pendências](docs/product/DECISOES_PENDENTES.md). |
 | 03 | Ingestão segura | Planejada |
 | 04 | Reconhecimento estrutural | Planejada |
 | 05 | Semântica e normalização | Planejada |

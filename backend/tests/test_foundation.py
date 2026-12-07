@@ -30,7 +30,7 @@ async def client(anyio_backend: str) -> AsyncIterator[httpx.AsyncClient]:
 @pytest.mark.anyio
 async def test_public_health_contract_and_version(client: httpx.AsyncClient) -> None:
     assert (await client.get("/health/live")).json() == {"status": "ok"}
-    assert (await client.get("/api/v1/status")).json()["phase"] == 0
+    assert (await client.get("/api/v1/status")).json()["phase"] == 1
     paths = (await client.get("/openapi.json")).json()["paths"]
     assert "post" in paths["/api/v1/analyses"]
     assert "get" in paths["/api/v1/analyses/{analysis_id}/results"]
